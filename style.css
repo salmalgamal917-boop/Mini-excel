@@ -1,0 +1,76 @@
+@import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+
+body {
+    font-family: 'Cairo', sans-serif;
+    background-color: #f3f4f6;
+    margin: 0;
+    overflow: hidden;
+}
+
+/* تنسيقات الجدول المخصصة */
+.excel-table {
+    border-collapse: separate;
+    border-spacing: 0;
+    min-width: 100%;
+}
+
+.excel-table th, .excel-table td {
+    border-right: 1px solid #d1d5db;
+    border-bottom: 1px solid #d1d5db;
+    padding: 0;
+    min-width: 100px;
+    height: 32px;
+    position: relative;
+}
+
+.excel-table th {
+    background-color: #f8fafc;
+    color: #475569;
+    font-weight: 600;
+    text-align: center;
+    user-select: none;
+}
+
+/* تثبيت العناوين عند التمرير */
+.excel-table thead th {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    border-bottom: 2px solid #10b981;
+}
+
+.excel-table tbody th {
+    position: sticky;
+    right: 0;
+    z-index: 10;
+    background-color: #f8fafc;
+    min-width: 50px;
+    border-left: 2px solid #e2e8f0;
+}
+
+.excel-table thead th:first-child {
+    z-index: 30;
+    background-color: #e2e8f0;
+    border-bottom: 2px solid #10b981;
+}
+
+/* تنسيق حقول الإدخال لتشبه إكسيل */
+.cell-input {
+    width: 100%;
+    height: 100%;
+    border: none;
+    outline: none;
+    padding: 4px 8px;
+    font-family: inherit;
+    font-size: 14px;
+    background: transparent;
+    position: absolute;
+    top: 0;
+    left: 0;
+}
+
+.cell-input:focus {
+    border: 2px solid #10b981;
+    background-color: #fff;
+    z-index: 5;
+}
