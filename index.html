@@ -1,0 +1,442 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>إكسيل المصغر</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Cairo', sans-serif;
+            background-color: #f3f4f6;
+            margin: 0;
+            overflow: hidden; /* لمنع التمرير الخارجي والاعتماد على التمرير الداخلي للجدول */
+        }
+
+        /* تنسيقات الجدول المخصصة */
+        .excel-table {
+            border-collapse: separate;
+            border-spacing: 0;
+            min-width: 100%;
+        }
+
+        .excel-table th, .excel-table td {
+            border-right: 1px solid #d1d5db;
+            border-bottom: 1px solid #d1d5db;
+            padding: 0;
+            min-width: 100px;
+            height: 32px;
+            position: relative;
+        }
+
+        .excel-table th {
+            background-color: #f8fafc;
+            color: #475569;
+            font-weight: 600;
+            text-align: center;
+            user-select: none;
+        }
+
+        /* تثبيت العناوين (Headers) عند التمرير */
+        .excel-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            border-bottom: 2px solid #10b981; /* خط أخضر خفيف يميز الرأس */
+        }
+
+        .excel-table tbody th {
+            position: sticky;
+            right: 0;
+            z-index: 10;
+            background-color: #f8fafc;
+            min-width: 50px;
+            border-left: 2px solid #e2e8f0;
+        }
+
+        /* الزاوية العلوية اليمنى فارغة وثابتة */
+        .excel-table thead th:first-child {
+            z-index: 30;
+            background-color: #e2e8f0;
+            border-bottom: 2px solid #10b981;
+        }
+
+        /* تنسيق حقول الإدخال لتشبه إكسيل */
+        .cell-input {
+            width: 100%;
+            height: 100%;
+            border: none;
+            outline: none;
+            padding: 4px 8px;
+            font-family: inherit;
+            font-size: 14px;
+            background: transparent;
+            position: absolute;
+            top: 0;
+            left: 0;
+        }
+
+        .cell-input:focus {
+            border: 2px solid #10b981;
+            background-color: #fff;
+            z-index: 5;
+        }
+    </style>
+</head>
+<body class="h-screen flex flex-col">
+
+    <!-- شريط الأدوات -->
+    <div class="bg-white shadow-sm border-b border-gray-200 p-3 flex flex-wrap items-center gap-3 z-40 relative">
+        <div class="flex items-center gap-2 text-emerald-600 font-bold text-xl ml-4">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-8 w-8" viewBox="0 0 20 20" fill="currentColor">
+                <path fill-rule="evenodd" d="M5 4a3 3 0 00-3 3v6a3 3 0 003 3h10a3 3 0 003-3V7a3 3 0 00-3-3H5zm-1 9v-1h5v2H5a1 1 0 01-1-1zm7 1h4a1 1 0 001-1v-1h-5v2zm0-4h5V8h-5v2zM9 8H4v2h5V8z" clip-rule="evenodd" />
+            </svg>
+            Mini-Excel
+        </div>
+
+        <button onclick="addRow()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+            إضافة صف
+        </button>
+        
+        <button onclick="addColumn()" class="bg-gray-100 hover:bg-gray-200 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition flex items-center gap-1">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6" /></svg>
+            إضافة عمود
+        </button>
+
+        <div class="h-6 w-px bg-gray-300 mx-1"></div>
+
+        <button onclick="autoSum()" class="bg-emerald-500 hover:bg-emerald-600 text-white px-4 py-2 rounded-lg text-sm font-semibold transition shadow flex items-center gap-1" title="يجمع الأرقام الموجودة أعلى الخلية المحددة">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z" /></svg>
+            جمع تلقائي
+        </button>
+
+        <div class="mr-auto flex items-center gap-2">
+            <div id="formula-bar" class="hidden md:flex items-center bg-gray-50 border border-gray-300 rounded-lg px-3 py-1.5 min-w-[250px]">
+                <span class="text-gray-400 font-bold mr-2 text-lg">fx</span>
+                <input type="text" id="formula-input" readonly class="bg-transparent w-full outline-none text-sm text-gray-700" placeholder="الخلية المحددة...">
+            </div>
+            <button onclick="clearAll()" class="text-red-500 hover:bg-red-50 p-2 rounded-lg text-sm transition" title="مسح الجدول">
+                مسح الكل
+            </button>
+        </div>
+    </div>
+
+    <!-- شريط معلومات مساعدة -->
+    <div class="bg-emerald-50 text-emerald-800 text-xs py-1.5 px-4 border-b border-emerald-100 flex gap-4">
+        <span>💡 <strong>تلميح:</strong> يمكنك كتابة عمليات حسابية، مثلاً: <code class="bg-emerald-100 px-1 rounded">=A1+B2</code> أو <code class="bg-emerald-100 px-1 rounded">=SUM(A1:A5)</code></span>
+    </div>
+
+    <!-- حاوية الجدول -->
+    <div class="flex-1 overflow-auto bg-white relative" id="table-container">
+        <table class="excel-table" id="grid">
+            <thead>
+                <tr id="headers-row">
+                    <!-- يتم إدراج العناوين هنا بواسطة JS -->
+                </tr>
+            </thead>
+            <tbody id="grid-body">
+                <!-- يتم إدراج الصفوف هنا بواسطة JS -->
+            </tbody>
+        </table>
+    </div>
+
+    <script>
+        // المتغيرات الأساسية
+        let rowCount = 15;
+        let colCount = 8;
+        let cellData = {}; // تخزين القيم الحقيقية (الدوال أو النصوص)
+        let lastFocusedCell = null;
+        let evaluating = new Set(); // لمنع الحلقات اللانهائية (Circular dependencies)
+
+        const formulaInput = document.getElementById('formula-input');
+
+        // تحويل الرقم إلى حرف مثل A, B, C... AA, AB
+        function getColLabel(index) {
+            let label = '';
+            while (index >= 0) {
+                label = String.fromCharCode(65 + (index % 26)) + label;
+                index = Math.floor(index / 26) - 1;
+            }
+            return label;
+        }
+
+        // تهيئة الجدول عند البداية
+        function initGrid() {
+            const headersRow = document.getElementById('headers-row');
+            const tbody = document.getElementById('grid-body');
+            
+            headersRow.innerHTML = '';
+            tbody.innerHTML = '';
+
+            // الزاوية العلوية اليمنى (فارغة)
+            const corner = document.createElement('th');
+            headersRow.appendChild(corner);
+
+            // إنشاء العناوين (الأعمدة)
+            for (let c = 0; c < colCount; c++) {
+                createHeaderCell(c);
+            }
+
+            // إنشاء الصفوف
+            for (let r = 1; r <= rowCount; r++) {
+                createRow(r);
+            }
+        }
+
+        // إنشاء عنوان عمود جديد (A, B, C...)
+        function createHeaderCell(colIndex) {
+            const headersRow = document.getElementById('headers-row');
+            const th = document.createElement('th');
+            th.innerText = getColLabel(colIndex);
+            headersRow.appendChild(th);
+        }
+
+        // إنشاء صف جديد
+        function createRow(rowIndex) {
+            const tbody = document.getElementById('grid-body');
+            const tr = document.createElement('tr');
+            
+            // عنوان الصف (1, 2, 3...)
+            const th = document.createElement('th');
+            th.innerText = rowIndex;
+            tr.appendChild(th);
+
+            // خلايا الصف
+            for (let c = 0; c < colCount; c++) {
+                tr.appendChild(createDataCell(c, rowIndex));
+            }
+            tbody.appendChild(tr);
+        }
+
+        // إنشاء خلية إدخال (Cell)
+        function createDataCell(colIndex, rowIndex) {
+            const td = document.createElement('td');
+            const input = document.createElement('input');
+            const cellId = getColLabel(colIndex) + rowIndex;
+            
+            input.type = 'text';
+            input.className = 'cell-input';
+            input.dataset.id = cellId;
+
+            // الأحداث
+            input.addEventListener('focus', handleFocus);
+            input.addEventListener('blur', handleBlur);
+            input.addEventListener('keydown', handleKeyDown);
+
+            td.appendChild(input);
+            return td;
+        }
+
+        // حدث التركيز (عند النقر على الخلية نعرض القيمة الحقيقية/المعادلة)
+        function handleFocus(e) {
+            const id = e.target.dataset.id;
+            lastFocusedCell = e.target;
+            e.target.value = cellData[id] || '';
+            formulaInput.value = cellData[id] || '';
+        }
+
+        // حدث فقدان التركيز (حفظ القيمة وحساب النتيجة)
+        function handleBlur(e) {
+            const id = e.target.dataset.id;
+            const val = e.target.value.trim();
+            
+            if (val !== '') {
+                cellData[id] = val;
+            } else {
+                delete cellData[id];
+            }
+            
+            refreshAllCells();
+        }
+
+        // التنقل بالأسهم و Enter
+        function handleKeyDown(e) {
+            const id = e.target.dataset.id;
+            const match = id.match(/([A-Z]+)(\d+)/);
+            if (!match) return;
+
+            let colStr = match[1];
+            let rowNum = parseInt(match[2]);
+            let nextInput = null;
+
+            if (e.key === 'Enter' || e.key === 'ArrowDown') {
+                e.preventDefault();
+                nextInput = document.querySelector(`input[data-id="${colStr}${rowNum + 1}"]`);
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                nextInput = document.querySelector(`input[data-id="${colStr}${rowNum - 1}"]`);
+            }
+            // ملاحظة: لم أضف التنقل يميناً ويساراً لعدم التعارض مع الكتابة داخل الخلية
+
+            if (nextInput) {
+                nextInput.focus();
+            }
+        }
+
+        // تحديث جميع الخلايا لعرض النتائج المحسوبة
+        function refreshAllCells() {
+            const inputs = document.querySelectorAll('.cell-input');
+            inputs.forEach(input => {
+                const id = input.dataset.id;
+                // لا تقم بتحديث الخلية التي يكتب فيها المستخدم حالياً
+                if (document.activeElement !== input) {
+                    const rawValue = cellData[id];
+                    if (rawValue) {
+                        if (rawValue.toString().startsWith('=')) {
+                            evaluating.clear();
+                            let result = evaluateFormula(rawValue.substring(1));
+                            // إذا كان الرقم عشري طويل، نقوم بتقريبه
+                            if (typeof result === 'number' && !Number.isInteger(result)) {
+                                result = parseFloat(result.toFixed(4));
+                            }
+                            input.value = result;
+                        } else {
+                            input.value = rawValue;
+                        }
+                    } else {
+                        input.value = '';
+                    }
+                }
+            });
+        }
+
+        // جلب قيمة خلية من أجل العمليات الحسابية
+        function getCellValue(id) {
+            if (evaluating.has(id)) return NaN; // منع الحلقات اللانهائية
+            evaluating.add(id);
+
+            const raw = cellData[id] || "";
+            let val;
+            if (raw.toString().startsWith('=')) {
+                val = evaluateFormula(raw.substring(1));
+            } else {
+                val = raw;
+            }
+            
+            const num = Number(val);
+            return isNaN(num) || raw === "" ? 0 : num; // إرجاع 0 إذا كانت فارغة أو نص ليتم الحساب بشكل صحيح
+        }
+
+        // محرك المعادلات (Formula Engine)
+        function evaluateFormula(exp) {
+            exp = exp.toUpperCase().replace(/\s/g, ''); // إزالة المسافات وتكبير الحروف
+            
+            try {
+                // 1. معالجة دالة الجمع SUM(A1:A5)
+                exp = exp.replace(/SUM\(([A-Z]+)(\d+):([A-Z]+)(\d+)\)/g, (match, c1, r1, c2, r2) => {
+                    let sum = 0;
+                    let startCol = c1.charCodeAt(0);
+                    let endCol = c2.charCodeAt(0);
+                    let startRow = parseInt(r1);
+                    let endRow = parseInt(r2);
+                    
+                    if(startCol > endCol) [startCol, endCol] = [endCol, startCol];
+                    if(startRow > endRow) [startRow, endRow] = [endRow, startRow];
+
+                    for(let c = startCol; c <= endCol; c++) {
+                        for(let r = startRow; r <= endRow; r++) {
+                            let id = String.fromCharCode(c) + r;
+                            sum += getCellValue(id);
+                        }
+                    }
+                    return sum;
+                });
+
+                // 2. استبدال مراجع الخلايا الفردية (مثل A1) بقيمتها
+                exp = exp.replace(/[A-Z]+\d+/g, (match) => {
+                    return getCellValue(match);
+                });
+
+                // 3. التحقق الأمني: السماح بالأرقام والرموز الحسابية فقط لتجنب استخدام eval الخطر
+                if (/^[\d\+\-\*\/\.\(\)]+$/.test(exp)) {
+                    // استخدام Function كبديل آمن وسريع لـ eval في هذه الحالة المحدودة
+                    return new Function('return ' + exp)(); 
+                }
+                return "#VALUE!";
+            } catch(e) {
+                return "#ERROR!";
+            }
+        }
+
+        // إضافة صف جديد
+        function addRow() {
+            rowCount++;
+            createRow(rowCount);
+        }
+
+        // إضافة عمود جديد
+        function addColumn() {
+            createHeaderCell(colCount);
+            
+            const tbodyRows = document.querySelectorAll('#grid-body tr');
+            tbodyRows.forEach((tr, index) => {
+                let r = index + 1;
+                tr.appendChild(createDataCell(colCount, r));
+            });
+            colCount++;
+        }
+
+        // ميزة الجمع التلقائي (AutoSum)
+        function autoSum() {
+            if (!lastFocusedCell) {
+                alert('الرجاء النقر على خلية فارغة أسفل الأرقام التي تريد جمعها.');
+                return;
+            }
+
+            const id = lastFocusedCell.dataset.id;
+            const match = id.match(/([A-Z]+)(\d+)/);
+            if (!match) return;
+
+            const colStr = match[1];
+            const currentRow = parseInt(match[2]);
+            
+            // البحث للأعلى عن أول صف يحتوي على بيانات وأول صف فارغ
+            let startRow = currentRow - 1;
+            while (startRow > 0) {
+                if (!cellData[`${colStr}${startRow}`]) {
+                    break; 
+                }
+                startRow--;
+            }
+            startRow++; // العودة للخلية التي تحتوي بيانات
+
+            if (startRow >= currentRow) {
+                alert('لا توجد بيانات أعلى هذه الخلية لجمعها.');
+                return;
+            }
+
+            // إدراج المعادلة في الخلية
+            const formula = `=SUM(${colStr}${startRow}:${colStr}${currentRow - 1})`;
+            cellData[id] = formula;
+            lastFocusedCell.value = formula;
+            formulaInput.value = formula;
+            
+            // تحديث لعرض النتيجة
+            refreshAllCells();
+            
+            // نقل التركيز لخلية أخرى لرؤية النتيجة أو تركها (نترك التركيز لتأكيد النتيجة)
+            lastFocusedCell.blur(); 
+        }
+
+        // مسح كل البيانات
+        function clearAll() {
+            if(confirm('هل أنت متأكد من مسح جميع بيانات الجدول؟')) {
+                cellData = {};
+                formulaInput.value = '';
+                refreshAllCells();
+            }
+        }
+
+        // تشغيل الجدول عند تحميل الصفحة
+        window.onload = initGrid;
+
+    </script>
+</body>
+</html>
+
+
+```
